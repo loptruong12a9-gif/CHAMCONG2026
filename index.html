@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BẢNG CHẤM CÔNG CÁ NHÂN - 2026</title>
+
+    <!-- PWA Settings -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+
+    <!-- iOS Specific -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Chấm Công">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-touch-fullscreen" content="yes">
+    <link rel="apple-touch-icon" href="logo.jpg">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Outfit:wght@500;700&display=swap"
+        rel="stylesheet">
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed', err));
+            });
+        }
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-content">
+                <img src="logo.jpg" alt="Logo" class="app-logo">
+                <div class="header-titles">
+                    <p class="dept-title">KHOA PHẪU THUẬT - GMHS</p>
+                    <h1>BẢNG CHẤM CÔNG CÁ NHÂN</h1>
+                </div>
+                <div class="user-info">
+                    <span id="current-user-display" class="user-name"></span>
+                    <button id="help-btn" class="help-button" title="Hướng dẫn sử dụng">
+                        <span class="help-icon">?</span>
+                    </button>
+                    <button id="logout-btn" class="btn btn-logout" style="display:none;">Đăng xuất</button>
+
+                </div>
+            </div>
+            <div class="controls">
+                <input type="month" id="month-picker" class="month-input">
+                <div class="btn-group">
+                    <button id="save-btn" class="btn btn-save">Lưu dữ liệu</button>
+                    <button id="export-btn" class="btn btn-export">Xuất Excel</button>
+                    <button id="print-btn" class="btn btn-print">In báo cáo</button>
+                    <button id="clear-btn" class="btn btn-clear">Xóa hết</button>
+                </div>
+            </div>
+        </header>
+
+        <section class="employee-info">
+            <div class="info-group-row">
+                <div class="info-group">
+                    <label>HỌ VÀ TÊN:</label>
+                    <input type="text" id="employee-name" list="employee-names-list"
+                        placeholder="Vui lòng nhập đầy đủ họ và tên..." autocomplete="off">
+                    <datalist id="employee-names-list">
+                        <!-- Name suggestions will be populated by JavaScript -->
+                    </datalist>
+                </div>
+                <div class="info-group">
+                    <label>CHỨC VỤ:</label>
+                    <select id="employee-position">
+                        <option value="ĐIỀU DƯỠNG DỤNG CỤ">ĐIỀU DƯỠNG DỤNG CỤ</option>
+                        <option value="ĐIỀU DƯỠNG HỒI SỨC">ĐIỀU DƯỠNG HỒI SỨC</option>
+                        <option value="KTV GÂY MÊ">KTV GÂY MÊ</option>
+                        <option value="PHỤ TRÁCH KHO">PHỤ TRÁCH KHO</option>
+                        <option value="THƯ KÍ Y KHOA">THƯ KÍ Y KHOA</option>
+                        <option value="HỘ LÝ">HỘ LÝ</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <main class="table-wrapper">
+            <table id="attendance-table">
+                <thead>
+                    <tr id="header-row">
+                        <th class="sticky-col">NGÀY</th>
+                        <!-- Dates will be injected here -->
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr id="regular-row">
+                        <td class="sticky-col label-cell">TRONG GIỜ</td>
+                        <!-- Regular hours inputs will be injected here -->
+                    </tr>
+                    <tr id="overtime-row">
+                        <td class="sticky-col label-cell">NGOÀI GIỜ</td>
+                        <!-- Multi-line overtime inputs will be injected here -->
+                    </tr>
+                    <tr id="calculated-overtime-row">
+                        <td class="sticky-col label-cell">Tổng cộng Ngoài giờ (x Hệ số)</td>
+                        <!-- Daily calculated overtime totals will be injected here -->
+                    </tr>
+                    <tr id="duty-row">
+                        <td class="sticky-col label-cell">CẤU HÌNH TRỰC</td>
+                        <!-- Main duty checkboxes will be injected here -->
+                    </tr>
+                </tbody>
+            </table>
+        </main>
+
+        <div class="totals-section">
+            <div class="total-card">
+                <span class="total-label">Tổng cộng Trong giờ:</span>
+                <span id="total-regular" class="total-value">0</span>
+            </div>
+            <div class="total-card overtime-card">
+                <span class="total-label">Tổng cộng Ngoài giờ (x Hệ số):</span>
+                <span id="total-overtime" class="total-value">0</span>
+            </div>
+            <div class="total-card highlight-card">
+                <span class="total-label">TỔNG CỘNG THỰC NHẬN:</span>
+                <span id="total-all" class="total-value">0</span>
+            </div>
+        </div>
+
+        <section class="summary-section" id="summary-section">
+            <div class="section-header">
+                <h2 class="section-title">DANH SÁCH NHÂN VIÊN KHOA PHẪU THUẬT - GMHS</h2>
+                <div class="summary-controls">
+                    <button id="refresh-summary" class="btn btn-print">Làm mới bảng</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table id="summary-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>HỌ VÀ TÊN</th>
+                            <th>CHỨC VỤ</th>
+                            <th>TRONG GIỜ</th>
+                            <th>NGOÀI GIỜ (xHS)</th>
+                            <th>TỔNG CỘNG</th>
+                            <th>THAO TÁC</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-body">
+                        <!-- Summary data will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>
+            <div class="signature-section">
+                <div class="signature-box">
+                    <p id="display-sig-date">Ngày 26 tháng ...... năm 2026</p>
+                    <p class="signature-title">NGƯỜI LẬP BẢNG</p>
+                    <p class="signature-name" id="signature-name">TÂN NGUYỄN</p>
+                </div>
+            </div>
+
+            <div class="dev-info">
+                <p>Phát triển bởi <a href="tel:0367287102" class="zalo-link">Tân Nguyễn (036.728.7102)</a></p>
+                <p class="slogan">"Code một lần- Dùng một đời"</p>
+            </div>
+        </footer>
+
+
+
+        <!-- Help Guide Panel -->
+        <div id="help-panel" class="help-panel">
+            <div class="help-header">
+                <h2>📖 HƯỚNG DẪN SỬ DỤNG</h2>
+                <button id="close-help-btn" class="close-help-btn">✕</button>
+            </div>
+            <div class="help-content">
+                <section>
+                    <h3>Bước 1: ĐĂNG NHẬP 🔐</h3>
+                    <p>Để sử dụng bảng chấm công, anh/chị cần đăng nhập:</p>
+                    <ul>
+                        <li>👉 <strong>Tên đăng nhập:</strong> Viết <strong>TÊN</strong> của mình (viết HOA).<br>
+                            <em>Ví dụ: Tên là Nguyễn Văn Tân thì nhập chữ <strong>TÂN</strong></em>
+                        </li>
+                        <li>👉 <strong>Mật khẩu:</strong> Nhập số <strong>123456</strong></li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3>Bước 2: CHỌN THÁNG CẦN CHẤM 📅</h3>
+                    <p>Nhìn lên góc trên, bên phải màn hình có ô chọn tháng.</p>
+                    <p>👉 Anh/chị bấm vào đó để chọn tháng mình muốn chấm công.</p>
+                </section>
+
+                <section>
+                    <h3>Bước 3: NHẬP GIỜ LÀM VIỆC ✍️</h3>
+                    <p><strong>1. Cột TRONG GIỜ:</strong></p>
+                    <ul>
+                        <li>Nhập số giờ làm hành chính của ngày hôm đó.</li>
+                        <li>Ví dụ: Làm cả ngày thì nhập số <strong>8</strong>.</li>
+                    </ul>
+                    <p><strong>2. Cột NGOÀI GIỜ:</strong> (Dành cho làm thêm)</p>
+                    <ul>
+                        <li>Cách 1: Nhập số tiếng làm thêm. Ví dụ: <strong>4</strong></li>
+                        <li>Cách 2: Nhập giờ bắt đầu và kết thúc. Ví dụ: <strong>17h-21h</strong></li>
+                        <li>Nếu làm đêm: Nhập <strong>22h30-2h30</strong></li>
+                    </ul>
+                    <p><strong>3. Cột CẤU HÌNH TRỰC:</strong></p>
+                    <ul>
+                        <li>Bấm vào ô đó, nó sẽ hiện ra danh sách.</li>
+                        <li>Chọn loại trực phù hợp (Ví dụ: TRỰC CHÍNH).</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3>Bước 4: LƯU LẠI 💾</h3>
+                    <p>⚠️ Quan trọng: Sau khi nhập xong, anh/chị nhớ bấm nút màu xanh <strong>"Lưu dữ liệu"</strong> ở
+                        trên cùng nhé.</p>
+                    <p>Nếu không bấm Lưu, dữ liệu sẽ bị mất!</p>
+                </section>
+
+                <section>
+                    <h3>Bước 5: XEM TỔNG KẾT 📊</h3>
+                    <p>Kéo xuống dưới cùng trang web, anh/chị sẽ thấy bảng tổng hợp:</p>
+                    <ul>
+                        <li><strong>Màu xanh:</strong> Tổng giờ làm bình thường.</li>
+                        <li><strong>Màu vàng:</strong> Tổng giờ làm thêm (đã nhân hệ số).</li>
+                        <li><strong>Tổng cộng thực nhận:</strong> Là tổng tất cả giờ công của anh/chị.</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3>CẦN GIÚP ĐỠ? 📞</h3>
+                    <p>Nếu anh/chị gặp khó khăn, hãy gọi ngay cho em Tân nhé:</p>
+                    <p>👉 <strong>SĐT/Zalo:</strong> 036.728.7102 (Tân Nguyễn)</p>
+                </section>
+            </div>
+        </div>
+
+        <!-- Login Modal -->
+        <div id="login-modal" class="modal">
+            <div class="modal-content">
+                <h2>Đăng nhập hệ thống</h2>
+                <p class="modal-subtitle">Vui lòng đăng nhập để tiếp tục</p>
+                <div class="form-group">
+                    <label>Tên đăng nhập:</label>
+                    <input type="text" id="login-username" placeholder="Chỉ cần TÊN (VD: TÂN, HOA, LINH...)"
+                        autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu:</label>
+                    <input type="password" id="login-password" placeholder="Nhập mật khẩu"
+                        autocomplete="current-password">
+                </div>
+                <div class="modal-actions">
+                    <button id="login-submit-btn" class="btn btn-save">Đăng nhập</button>
+                </div>
+                <p class="login-hint">ID: TÊN viết HOA | Mật khẩu: 123456</p>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+
+</html>
